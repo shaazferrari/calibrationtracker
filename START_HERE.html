@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MACL equipment calibration tracker · Setup and daily use</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          16px/1.55 "Segoe UI",
+          Arial,
+          sans-serif;
+        color: #18364a;
+        background: #edf4f7;
+        margin: 0;
+      }
+      main {
+        margin: 32px auto 60px;
+        padding: 42px 50px;
+        background: white;
+        max-width: 900px;
+        border: 1px solid #d7e4ea;
+        border-radius: 14px;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 3px solid #1cb0cc;
+        padding-bottom: 18px;
+        margin-bottom: 25px;
+      }
+      .head img {
+        width: 185px;
+        height: auto;
+      }
+      .head span {
+        font-size: 13px;
+        color: #536b7a;
+        text-align: right;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.15;
+        margin: 0 0 10px;
+        letter-spacing: -1.3px;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 31px 0 10px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 18px 0 5px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      li {
+        margin: 5px 0;
+      }
+      ol,
+      ul {
+        padding-left: 23px;
+      }
+      code,
+      pre {
+        font:
+          14px/1.5 Consolas,
+          monospace;
+        background: #eff5f7;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      code {
+        padding: 2px 5px;
+      }
+      pre {
+        padding: 12px 15px;
+        white-space: pre-wrap;
+      }
+      a {
+        color: #0b587c;
+      }
+      th,
+      td {
+        padding: 9px 12px;
+        border: 1px solid #d7e3e9;
+        text-align: left;
+        vertical-align: top;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0;
+      }
+      th {
+        background: #eff5f7;
+      }
+      .note {
+        background: #f1f7f8;
+        border-left: 3px solid #12a4be;
+        padding: 10px 14px;
+      }
+      .refs {
+        font-size: 13px;
+        color: #4d6371;
+      }
+      .refs a {
+        margin-right: 9px;
+      }
+      @media (max-width: 650px) {
+        main {
+          margin: 0;
+          padding: 22px 15px;
+          border: 0;
+          border-radius: 0;
+        }
+        .head img {
+          width: 135px;
+        }
+        th,
+        td {
+          font-size: 13px;
+          padding: 7px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        main {
+          margin: 0;
+          padding: 0;
+          max-width: none;
+          border: 0;
+        }
+        .head {
+          margin-top: 0;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        tr {
+          break-inside: avoid;
+        }
+        @page {
+          size: A4;
+          margin: 15mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="head">
+        <img src="public/brand/macl-wordmark.webp" alt="Maldives Airports Company Limited" /><span
+          >Fuel Services<br />Quality Control</span
+        >
+      </div>
+      <h1>Equipment calibration tracker</h1>
+      <p>
+        Set up a shared register on Netlify, give staff read-only access and upload your existing
+        PDF certificates.
+      </p>
+      <h2>1. Deploy the app</h2>
+      <p>
+        Extract the ZIP. The project folder contains <code>netlify.toml</code>,
+        <code>package.json</code>, <code>src</code>, <code>public</code>, <code>server</code> and
+        <code>netlify</code>. Deploy the whole project so Netlify includes the functions that
+        protect the register and its PDFs. Keep operational certificates on your computer until you
+        sign in to the app.
+      </p>
+      <h3>Using the Netlify dashboard</h3>
+      <ol>
+        <li>
+          Create a private GitHub repository. Upload the contents of the extracted project folder
+          with <code>netlify.toml</code> at the repository root.
+        </li>
+        <li>
+          Sign in to Netlify and choose <b>Add new project</b>, then
+          <b>Import an existing project</b>. Select your repository.
+        </li>
+        <li>
+          Keep the build command <code>npm run build</code>, publish directory <code>dist</code> and
+          functions directory <code>netlify/functions</code>. The included configuration supplies
+          these values.
+        </li>
+        <li>
+          Add the two owner settings below, then deploy. If you already deployed, save the settings
+          and trigger another production deploy.
+        </li>
+      </ol>
+      <p class="refs">
+        <a href="https://docs.netlify.com/manage/projects/add-new-project/"
+          >Netlify project setup</a
+        >
+      </p>
+      <h3>Using a terminal without GitHub</h3>
+      <p>
+        Install the current Node.js LTS. Open a terminal in the extracted folder that contains
+        <code>package.json</code> and run these commands. Sign in to your Netlify account when
+        prompted and create a new project for this tracker.
+      </p>
+      <pre>
+npm ci
+npx netlify-cli deploy --prod</pre
+      >
+      <p>
+        Add the owner settings in the Netlify dashboard and run the deploy command again. Subsequent
+        deploys to the same Netlify project use the same stored records.
+      </p>
+      <p class="refs">
+        <a href="https://cli.netlify.com/commands/deploy/">Netlify CLI deployment</a>
+        <a href="https://docs.netlify.com/build/data-and-storage/netlify-blobs/">Netlify Blobs</a>
+      </p>
+      <h2>2. Activate your administrator account</h2>
+      <p>
+        In the project, open <b>Project configuration → Environment variables</b>. Add both
+        variables for the <b>Production</b> deploy context, with <b>Functions</b> scope or all
+        scopes if that is the only option available.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Variable</th>
+            <th>Value you supply</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TRACKER_OWNER_RC</code></td>
+            <td>Your actual record card number.</td>
+          </tr>
+          <tr>
+            <td><code>TRACKER_OWNER_SETUP_PASSWORD</code></td>
+            <td>
+              A unique temporary password of 15–128 characters. Generate it in your password manager
+              and mark it as a secret in Netlify if the option is available.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        After deploying, open your production <code>netlify.app</code> address. Enter your record
+        card number and temporary password, then choose your personal password. The dashboard now
+        shows <b>Staff access</b> and <b>Upload certificates</b>. You may remove the setup password
+        from Netlify after activation and redeploy.
+      </p>
+      <p class="note">
+        Staff need to reach the app’s sign-in page. If Netlify requires team membership before
+        showing the page, review <b>Project configuration → General → Visitor access</b>. Where your
+        organization permits app-level access, make the production sign-in page reachable by staff.
+        The tracker checks a staff session for every register and PDF request.
+      </p>
+      <p class="refs">
+        <a href="https://docs.netlify.com/build/environment-variables/get-started/"
+          >Environment variables</a
+        >
+        <a
+          href="https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/"
+          >Project visibility</a
+        >
+      </p>
+      <h2>3. Give a staff member access</h2>
+      <ol>
+        <li>
+          Choose <b>Staff access → Add viewer</b>. Enter their record card number and, optionally,
+          their name.
+        </li>
+        <li>
+          Choose <b>Copy email text</b>. Paste it into a separate email to that staff member, check
+          the recipient, and send it. It includes the sign-in link, their RC number and a temporary
+          password valid for seven days.
+        </li>
+        <li>
+          At first sign-in, they choose a personal password. They can then search the register and
+          open or download certificates. You can reset a password, suspend access or reactivate the
+          account from <b>Staff access</b>.
+        </li>
+      </ol>
+      <p>
+        Record card numbers accept letters, numbers, spaces and hyphens. Letter case, spaces and
+        hyphens are ignored when matching an account. The staff member keeps their original RC
+        number for display.
+      </p>
+      <h2>4. Import your certificate folder</h2>
+      <ol>
+        <li>
+          Choose <b>Upload certificates → Choose folder</b> or select individual PDFs. Each PDF can
+          be up to 32 MiB.
+        </li>
+        <li>
+          Review each filename. For example,
+          <code>EMCEE 1152 SN C-42 Done 15 Apr 2026 Due 15 Apr 2027.pdf</code> supplies both dates
+          and suggests its serial. Check all suggestions against the certificate. For a filename
+          such as <code>Meter 04-05-2026.pdf</code>, choose the correct date and whether it is done
+          or due. A missing due date remains visible as <b>No due date</b>.
+        </li>
+        <li>
+          Select <b>New item</b> or choose the existing instrument for a renewal. Confirm the
+          category, name and any serial or asset ID. Assign the area or refueller as applicable.
+        </li>
+        <li>
+          Save the certificate. For an existing item, choose whether the new PDF becomes its current
+          certificate. An older certificate can be filed in its history. Only the current
+          certificate determines the item’s status.
+        </li>
+      </ol>
+      <table>
+        <thead>
+          <tr>
+            <th>Equipment</th>
+            <th>Assignment in the tracker</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              Digital Density Meters<br />Emcee 1152 Conductivity Meters<br />Emcee 1153
+              Conductivity Meters
+            </td>
+            <td>
+              Select any applicable areas from Old Fuel Farm, New Fuel Farm, Into Plane and
+              Seaplane.
+            </td>
+          </tr>
+          <tr>
+            <td>Master Meters</td>
+            <td>
+              Identify each master meter by name and serial or asset ID. The item lists its current
+              and previous certificates.
+            </td>
+          </tr>
+          <tr>
+            <td>Refueller AFGUARD Electronic Water Sensors</td>
+            <td>
+              Select <b>Installed on refueller</b> and enter its refueller ID, or select
+              <b>In retention</b>. Edit the item to move a sensor between these assignments while
+              keeping its certificates.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Open an item name to see its PDFs and calibration history. Filter by category, area,
+        refueller, retention or calibration status. Items due today or within 30 calendar days
+        appear as <b>Due within 30 days</b>. The date changes at midnight in the Maldives. The
+        register refreshes when staff return to the tab, once a minute while visible, or when they
+        select <b>Refresh</b>.
+      </p>
+      <h3>Account recovery</h3>
+      <p>
+        Staff can ask you for a new temporary password. To recover the administrator account, set a
+        fresh <code>TRACKER_OWNER_SETUP_PASSWORD</code> in Netlify, keep the original
+        <code>TRACKER_OWNER_RC</code>, and redeploy. Sign in with that new setup password and choose
+        a new personal password. This ends the previous administrator sessions.
+      </p>
+    </main>
+  </body>
+</html>

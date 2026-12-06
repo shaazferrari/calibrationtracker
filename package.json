@@ -1,0 +1,21 @@
+{
+  "name": "equipment-calibration-tracker",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.0",
+    "@netlify/blobs": "11.1.12",
+    "lucide": "1.86.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

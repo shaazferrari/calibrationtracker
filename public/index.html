@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#123e62" />
+    <title>Calibration register · MACL Fuel Services</title>
+    <link rel="icon" href="/brand/macl-symbol.webp" type="image/webp" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell bar">
+        <a href="/" class="brand" aria-label="MACL Fuel Services calibration register"
+          ><picture class="macl-logo"
+            ><source media="(max-width:650px)" srcset="/brand/macl-symbol.webp" />
+            <img src="/brand/macl-wordmark.webp" alt="Maldives Airports Company Limited" /></picture
+          ><span>Fuel Services<small>Quality Control</small></span></a
+        >
+        <div id="user-tools" class="user-tools" hidden>
+          <span id="account-label"></span
+          ><button id="manage-staff" class="quiet" hidden>Staff access</button
+          ><button id="change-pass" class="quiet">Password</button
+          ><button id="signout" class="quiet" aria-label="Sign out">
+            <i data-lucide="log-out"></i><span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="access" class="access shell" aria-labelledby="access-title">
+        <div class="login-panel">
+          <div class="login-card">
+            <span class="login-icon"><i data-lucide="lock-keyhole"></i></span>
+            <h1 id="access-title">Sign in</h1>
+            <p id="access-intro" class="sub">Use your staff record card number and password.</p>
+            <form id="login-form">
+              <label id="rc-line"
+                >Record card number<input
+                  id="record-card"
+                  type="text"
+                  placeholder="e.g. A-1234"
+                  autocomplete="username"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  maxlength="24"
+                  required
+              /></label>
+              <label id="pass-line"
+                ><span id="pass-label">Password</span
+                ><input id="password" type="password" autocomplete="current-password" required
+              /></label>
+              <label id="repeat-line" hidden
+                >Confirm new password<input
+                  id="repeat-password"
+                  type="password"
+                  autocomplete="new-password"
+                  disabled
+              /></label>
+              <p id="login-status" class="message" role="status" hidden></p>
+              <button id="login-submit" class="primary" type="submit">
+                <span>Sign in</span><i data-lucide="arrow-right"></i>
+              </button>
+            </form>
+            <button id="auth-switch" class="link-btn" type="button">Forgot your password?</button>
+          </div>
+          <aside class="cover" aria-label="Equipment calibration register">
+            <div class="cover-head"><i data-lucide="gauge"></i><span>Quality Control</span></div>
+            <div class="dial-art" aria-hidden="true">
+              <div class="dial-ring">
+                <span class="dial-hand"></span><span class="dial-pin"></span>
+              </div>
+            </div>
+            <div class="cover-copy">
+              <h2>Equipment<br />calibration register</h2>
+              <p>Certificates, areas of use and refueller installations.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="workspace" class="shell workspace" hidden aria-labelledby="workspace-title">
+        <div class="page-top">
+          <div>
+            <h1 id="workspace-title">Calibration register</h1>
+            <p class="sub" id="sync-text"></p>
+          </div>
+          <div class="actions">
+            <button id="refresh" class="secondary"><i data-lucide="refresh-cw"></i>Refresh</button
+            ><button id="upload" class="primary" hidden>
+              <i data-lucide="file-up"></i>Upload certificates
+            </button>
+          </div>
+        </div>
+        <p id="notice" role="status" class="message" hidden></p>
+        <div id="stats" class="stats" aria-label="Register totals"></div>
+        <section class="register-box" aria-label="Equipment and certificates">
+          <div class="filter-head">
+            <h2>Equipment</h2>
+            <span id="found" class="count"></span>
+          </div>
+          <div class="filters">
+            <label class="search"
+              ><i data-lucide="search"></i><span class="sr">Search the register</span
+              ><input type="search" id="search" placeholder="Find an item, serial or refueller"
+            /></label>
+            <label class="select-filter"
+              ><span class="sr">Equipment category</span
+              ><select id="category-filter"></select
+            ></label>
+            <label class="select-filter"
+              ><span class="sr">Area or installation</span
+              ><select id="assignment-filter"></select
+            ></label>
+            <label class="select-filter"
+              ><span class="sr">Calibration status</span
+              ><select id="status-filter"></select
+            ></label>
+          </div>
+          <div id="record-content"></div>
+          <div class="table-foot">
+            <span id="record-count"></span
+            ><button id="clear-filters" class="link-btn" hidden>Clear filters</button>
+          </div>
+        </section>
+      </section>
+      <noscript>Enable JavaScript to sign in and use the equipment calibration register.</noscript>
+    </main>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="modal-title"></h2>
+          <p class="sub" id="modal-sub"></p>
+        </div>
+        <button class="icon-btn" id="close-modal" aria-label="Close dialog">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </dialog>
+  </body>
+</html>
