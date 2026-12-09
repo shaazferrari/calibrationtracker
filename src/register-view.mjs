@@ -1,7 +1,4 @@
 import {
-  AREAS,
-  CATEGORIES,
-  SENSOR,
   STATUS,
   assignment,
   currentCert,
@@ -9,23 +6,42 @@ import {
   status,
   today,
 } from "./model.mjs";
-import { $, esc, icon, icons, option, htmlOptions, state, request, message } from "./ui.mjs";
+import {
+  $,
+  esc,
+  icon,
+  icons,
+  option,
+  htmlOptions,
+  state,
+  request,
+  message,
+} from "./ui.mjs";
+import { DEFAULT_CATEGORIES, USE, useLabel } from "./category-rules.mjs";
+import { openCategories } from "./category-setup.mjs";
 import { openUpload } from "./upload.mjs";
 import { openItem } from "./details.mjs";
 
 const statKinds = [
   ["", "All items", "files"],
   ["overdue", "Overdue", "circle-alert"],
-  ["soon", "Due within 30 days", "clock-3"],
+  ["soon", "Due soon", "clock-3"],
   ["unknown", "No due date", "calendar-x-2"],
 ];
-const filters = ["search", "category-filter", "assignment-filter", "status-filter"];
+const filters = [
+  "search",
+  "category-filter",
+  "assignment-filter",
+  "status-filter",
+  "use-filter",
+];
 let epoch = 0,
   latestLoad = 0;
 export function wipe() {
   epoch++;
   latestLoad++;
   state.items = [];
+  state.categories = [];
   state.account = null;
   state.updatedAt = null;
   if ($("modal").open) $("modal").close();
@@ -36,6 +52,7 @@ export function wipe() {
   $("stats").replaceChildren();
   $("account-label").textContent = "";
   $("assignment-filter").replaceChildren();
+  $("category-filter").replaceChildren();
   $("found").textContent = "";
   $("sync-text").textContent = "";
   $("record-count").textContent = "";
@@ -49,6 +66,7 @@ export async function reload() {
     data = await res.json();
   if (generation !== epoch || token !== latestLoad) return;
   state.items = data.items;
+  state.categories = data.categories || DEFAULT_CATEGORIES;
   state.updatedAt = data.updatedAt;
   state.account = data.account;
   $("workspace").hidden = false;
@@ -56,8 +74,11 @@ export async function reload() {
   $("access").hidden = true;
   $("upload").hidden = !state.account.canEdit;
   $("manage-staff").hidden = !state.account.canManage;
+  $("manage-categories").hidden = !state.account.canManage;
   $("account-label").textContent =
-    state.account.recordCard + " · " + (state.account.canEdit ? "Administrator" : "Viewer");
+    state.account.recordCard +
+    " · " +
+    (state.account.canEdit ? "Administrator" : "Viewer");
   render();
 }
 async function silentReload() {
@@ -71,27 +92,47 @@ async function silentReload() {
 function listAssignments() {
   const select = $("assignment-filter"),
     old = select.value;
-  const refs = [...new Set(state.items.map((i) => i.installedOn).filter(Boolean))].sort();
+  const refs = [
+    ...new Set(state.items.map((i) => i.installedOn).filter(Boolean)),
+  ].sort();
+  const areas = [...new Set(state.categories.flatMap((r) => r.areas))];
   select.innerHTML =
     option("", "All assignments") +
-    '<optgroup label="Areas of use">' +
-    AREAS.map((a) => option("area:" + a, a, old)).join("") +
-    '</optgroup><optgroup label="AFGUARD sensors">' +
-    option("installed", "Installed on refueller", old) +
+    (areas.length
+      ? '<optgroup label="Areas of use">' +
+        areas.map((a) => option("area:" + a, a, old)).join("") +
+        "</optgroup>"
+      : "") +
+    option("installed", "Installed", old) +
     option("retention", "In retention", old) +
-    "</optgroup>" +
     (refs.length
-      ? '<optgroup label="Refuellers">' +
+      ? '<optgroup label="Installation IDs">' +
         refs.map((r) => option("ref:" + r, r, old)).join("") +
         "</optgroup>"
       : "");
 }
-function matches(i, f) {
+function matches(i, f, rule) {
   if (f.category && i.category !== f.category) return false;
-  if (f.status && status(currentCert(i).due, f.day) !== f.status) return false;
-  if (f.assignment.startsWith("area:") && !i.areas.includes(f.assignment.slice(5))) return false;
-  if (f.assignment.startsWith("ref:") && i.installedOn !== f.assignment.slice(4)) return false;
-  if (["installed", "retention"].includes(f.assignment) && i.placement !== f.assignment)
+  if (
+    f.status &&
+    status(currentCert(i).due, f.day, rule?.warningDays) !== f.status
+  )
+    return false;
+  if (f.use && (i.useStatus || "unrecorded") !== f.use) return false;
+  if (
+    f.assignment.startsWith("area:") &&
+    !i.areas.includes(f.assignment.slice(5))
+  )
+    return false;
+  if (
+    f.assignment.startsWith("ref:") &&
+    i.installedOn !== f.assignment.slice(4)
+  )
+    return false;
+  if (
+    ["installed", "retention"].includes(f.assignment) &&
+    i.placement !== f.assignment
+  )
     return false;
   return (
     !f.search ||
@@ -100,7 +141,7 @@ function matches(i, f) {
       i.serial,
       i.category,
       i.installedOn,
-      assignment(i),
+      assignment(i, rule),
       ...i.certificates.map((c) => c.fileName),
     ]
       .join(" ")
@@ -111,17 +152,25 @@ function matches(i, f) {
 function render() {
   if (!state.account) return;
   const day = today();
+  const rules = new Map(state.categories.map((r) => [r.name, r]));
+  const cat = $("category-filter");
+  cat.innerHTML =
+    option("", "All categories") + htmlOptions([...rules.keys()], cat.value);
   const f = {
     search: $("search").value.trim().toLowerCase(),
     category: $("category-filter").value,
     assignment: $("assignment-filter").value,
     status: $("status-filter").value,
+    use: $("use-filter").value,
     day,
   };
   listAssignments();
   f.assignment = $("assignment-filter").value;
   const counts = { overdue: 0, soon: 0, current: 0, unknown: 0 };
-  for (const i of state.items) counts[status(currentCert(i).due, day)]++;
+  for (const i of state.items)
+    counts[
+      status(currentCert(i).due, day, rules.get(i.category)?.warningDays)
+    ]++;
   $("stats").innerHTML = statKinds
     .map(
       ([key, label, glyph]) =>
@@ -148,11 +197,12 @@ function render() {
       }),
   );
   const rows = state.items
-    .filter((i) => matches(i, f))
+    .filter((i) => matches(i, f, rules.get(i.category)))
     .sort(
       (a, b) =>
-        (currentCert(a).due || "9999").localeCompare(currentCert(b).due || "9999") ||
-        a.name.localeCompare(b.name),
+        (currentCert(a).due || "9999").localeCompare(
+          currentCert(b).due || "9999",
+        ) || a.name.localeCompare(b.name),
     );
   $("found").textContent = String(rows.length);
   $("sync-text").textContent = state.updatedAt
@@ -168,7 +218,11 @@ function render() {
       " MVT"
     : "No certificates uploaded yet";
   $("record-count").textContent =
-    rows.length + " of " + state.items.length + " item" + (state.items.length === 1 ? "" : "s");
+    rows.length +
+    " of " +
+    state.items.length +
+    " item" +
+    (state.items.length === 1 ? "" : "s");
   $("clear-filters").hidden = !filters.some((id) => $(id).value);
   if (!rows.length) {
     const empty = !state.items.length;
@@ -191,11 +245,11 @@ function render() {
     if ($("upload-first")) $("upload-first").onclick = () => openUpload();
   } else {
     $("record-content").innerHTML =
-      '<div class="table-scroll"><table><thead><tr><th>Calibration item</th><th>Assignment</th><th>Last done</th><th>Next due</th><th>Status</th></tr></thead><tbody>' +
+      '<div class="table-scroll"><table><thead><tr><th>Calibration item</th><th>Use status</th><th>Assignment</th><th>Last done</th><th>Next due</th><th>Calibration status</th></tr></thead><tbody>' +
       rows
         .map((i) => {
           const c = currentCert(i),
-            key = status(c.due, day);
+            key = status(c.due, day, rules.get(i.category)?.warningDays);
           return (
             '<tr><td><button class="item-link" data-item="' +
             esc(i.id) +
@@ -204,8 +258,12 @@ function render() {
             '</strong><span class="row-sub">' +
             esc(i.category) +
             (i.serial ? " · " + esc(i.serial) : "") +
-            "</span></button></td><td>" +
-            esc(assignment(i)) +
+            '</span></button></td><td><span class="badge use-' +
+            esc(i.useStatus || "unrecorded") +
+            '">' +
+            esc(useLabel(i.useStatus)) +
+            "</span></td><td>" +
+            esc(assignment(i, rules.get(i.category))) +
             '</td><td class="nowrap">' +
             showDate(c.done) +
             '</td><td class="nowrap">' +
@@ -225,9 +283,15 @@ function render() {
   }
   icons();
 }
-$("category-filter").innerHTML = option("", "All categories") + htmlOptions(CATEGORIES);
+$("use-filter").innerHTML =
+  option("", "All use statuses") +
+  Object.entries(USE)
+    .map(([v, label]) => option(v, label))
+    .join("") +
+  option("unrecorded", "Not recorded");
+$("manage-categories").onclick = () => openCategories();
 $("status-filter").innerHTML =
-  option("", "All statuses") +
+  option("", "All calibration statuses") +
   Object.entries(STATUS)
     .map(([v, label]) => option(v, label))
     .join("");
@@ -236,7 +300,9 @@ $("clear-filters").onclick = () => {
   filters.forEach((id) => ($(id).value = ""));
   render();
 };
-filters.forEach((id) => $(id).addEventListener(id === "search" ? "input" : "change", render));
+filters.forEach((id) =>
+  $(id).addEventListener(id === "search" ? "input" : "change", render),
+);
 $("refresh").onclick = async () => {
   const b = $("refresh");
   b.disabled = true;

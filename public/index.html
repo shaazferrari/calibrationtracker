@@ -12,10 +12,17 @@
   <body>
     <header class="topbar">
       <div class="shell bar">
-        <a href="/" class="brand" aria-label="MACL Fuel Services calibration register"
+        <a
+          href="/"
+          class="brand"
+          aria-label="MACL Fuel Services calibration register"
           ><picture class="macl-logo"
-            ><source media="(max-width:650px)" srcset="/brand/macl-symbol.webp" />
-            <img src="/brand/macl-wordmark.webp" alt="Maldives Airports Company Limited" /></picture
+            ><source
+              media="(max-width:650px)"
+              srcset="/brand/macl-symbol.webp" />
+            <img
+              src="/brand/macl-wordmark.webp"
+              alt="Maldives Airports Company Limited" /></picture
           ><span>Fuel Services<small>Quality Control</small></span></a
         >
         <div id="user-tools" class="user-tools" hidden>
@@ -34,7 +41,9 @@
           <div class="login-card">
             <span class="login-icon"><i data-lucide="lock-keyhole"></i></span>
             <h1 id="access-title">Sign in</h1>
-            <p id="access-intro" class="sub">Use your staff record card number and password.</p>
+            <p id="access-intro" class="sub">
+              Use your staff record card number and password.
+            </p>
             <form id="login-form">
               <label id="rc-line"
                 >Record card number<input
@@ -49,7 +58,11 @@
               /></label>
               <label id="pass-line"
                 ><span id="pass-label">Password</span
-                ><input id="password" type="password" autocomplete="current-password" required
+                ><input
+                  id="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
               /></label>
               <label id="repeat-line" hidden
                 >Confirm new password<input
@@ -63,10 +76,14 @@
                 <span>Sign in</span><i data-lucide="arrow-right"></i>
               </button>
             </form>
-            <button id="auth-switch" class="link-btn" type="button">Forgot your password?</button>
+            <button id="auth-switch" class="link-btn" type="button">
+              Forgot your password?
+            </button>
           </div>
           <aside class="cover" aria-label="Equipment calibration register">
-            <div class="cover-head"><i data-lucide="gauge"></i><span>Quality Control</span></div>
+            <div class="cover-head">
+              <i data-lucide="gauge"></i><span>Quality Control</span>
+            </div>
             <div class="dial-art" aria-hidden="true">
               <div class="dial-ring">
                 <span class="dial-hand"></span><span class="dial-pin"></span>
@@ -74,20 +91,32 @@
             </div>
             <div class="cover-copy">
               <h2>Equipment<br />calibration register</h2>
-              <p>Certificates, areas of use and refueller installations.</p>
+              <p>
+                Calibration Certificates, equipment details, areas of use and
+                installations.
+              </p>
             </div>
           </aside>
         </div>
       </section>
 
-      <section id="workspace" class="shell workspace" hidden aria-labelledby="workspace-title">
+      <section
+        id="workspace"
+        class="shell workspace"
+        hidden
+        aria-labelledby="workspace-title"
+      >
         <div class="page-top">
           <div>
             <h1 id="workspace-title">Calibration register</h1>
             <p class="sub" id="sync-text"></p>
           </div>
           <div class="actions">
-            <button id="refresh" class="secondary"><i data-lucide="refresh-cw"></i>Refresh</button
+            <button id="manage-categories" class="secondary" hidden>
+              Equipment categories
+            </button>
+            <button id="refresh" class="secondary">
+              <i data-lucide="refresh-cw"></i>Refresh</button
             ><button id="upload" class="primary" hidden>
               <i data-lucide="file-up"></i>Upload certificates
             </button>
@@ -102,8 +131,12 @@
           </div>
           <div class="filters">
             <label class="search"
-              ><i data-lucide="search"></i><span class="sr">Search the register</span
-              ><input type="search" id="search" placeholder="Find an item, serial or refueller"
+              ><i data-lucide="search"></i
+              ><span class="sr">Search the register</span
+              ><input
+                type="search"
+                id="search"
+                placeholder="Find equipment, a serial or an installation"
             /></label>
             <label class="select-filter"
               ><span class="sr">Equipment category</span
@@ -114,6 +147,10 @@
               ><select id="assignment-filter"></select
             ></label>
             <label class="select-filter"
+              ><span class="sr">Use status</span
+              ><select id="use-filter"></select
+            ></label>
+            <label class="select-filter"
               ><span class="sr">Calibration status</span
               ><select id="status-filter"></select
             ></label>
@@ -121,11 +158,16 @@
           <div id="record-content"></div>
           <div class="table-foot">
             <span id="record-count"></span
-            ><button id="clear-filters" class="link-btn" hidden>Clear filters</button>
+            ><button id="clear-filters" class="link-btn" hidden>
+              Clear filters
+            </button>
           </div>
         </section>
       </section>
-      <noscript>Enable JavaScript to sign in and use the equipment calibration register.</noscript>
+      <noscript
+        >Enable JavaScript to sign in and use the equipment calibration
+        register.</noscript
+      >
     </main>
     <dialog id="modal" aria-labelledby="modal-title">
       <div class="modal-head">

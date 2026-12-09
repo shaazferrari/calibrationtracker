@@ -89,7 +89,9 @@ function matchItem(suggestion, items) {
   return matches.length === 1 ? matches[0].id : "";
 }
 function hintsHtml(s) {
-  const attention = s.hints.filter((h) => !h.field || h.choices.length !== 1 || !s[h.field]);
+  const attention = s.hints.filter(
+    (h) => !h.field || h.choices.length !== 1 || !s[h.field],
+  );
   if (!attention.length) return "";
   return (
     '<div class="hint">' +
@@ -142,7 +144,8 @@ function review(session) {
   }
   const draft = session.queue[session.index],
     { file, suggestion } = draft;
-  const target = draft.target ?? (session.targetId || matchItem(suggestion, state.items));
+  const target =
+    draft.target ?? (session.targetId || matchItem(suggestion, state.items));
   const item = state.items.find((i) => i.id === target);
   const fields = draft.fields ||
     item || {
@@ -173,7 +176,11 @@ function review(session) {
       option("", "New item", target) +
       sorted
         .map((i) =>
-          option(i.id, i.name + (i.serial ? " · " + i.serial : "") + " · " + i.category, target),
+          option(
+            i.id,
+            i.name + (i.serial ? " · " + i.serial : "") + " · " + i.category,
+            target,
+          ),
         )
         .join("") +
       "</select></label>" +
@@ -189,7 +196,9 @@ function review(session) {
           '>Use this as the current certificate</label><p class="note">Leave unchecked to file a historical certificate.</p>'
         : "") +
       '<p id="save-progress" role="status" class="message" hidden></p><div class="form-actions"><button type="button" id="see-local" class="secondary">Preview local PDF</button><button class="primary" id="commit" type="submit">' +
-      (session.index + 1 < session.queue.length ? "Save &amp; next" : "Save certificate") +
+      (session.index + 1 < session.queue.length
+        ? "Save &amp; next"
+        : "Save certificate") +
       "</button></div></form>",
   );
   const form = $("upload-form");
@@ -198,7 +207,9 @@ function review(session) {
   if (tooLarge) {
     message(
       "save-progress",
-      "Choose a PDF between 1 byte and " + formatSize(MAX_FILE) + ". Skip this file to continue.",
+      "Choose a PDF between 1 byte and " +
+        formatSize(MAX_FILE) +
+        ". Skip this file to continue.",
       true,
     );
     $("commit").disabled = true;
@@ -217,8 +228,9 @@ function review(session) {
   form.querySelectorAll("[data-date]").forEach(
     (b) =>
       (b.onclick = () => {
-        $("f-" + b.dataset.field).value = b.dataset.date;
-        updateCurrent();
+        const input = $("f-" + b.dataset.field);
+        input.value = b.dataset.date;
+        input.dispatchEvent(new Event("change"));
       }),
   );
   $("target-item").onchange = (e) => {
@@ -245,7 +257,9 @@ function review(session) {
   $("modal").addEventListener("close", closePreview, { once: true });
   $("see-local").onclick = () => {
     if (!previewUrl)
-      previewUrl = URL.createObjectURL(new Blob([file], { type: "application/pdf" }));
+      previewUrl = URL.createObjectURL(
+        new Blob([file], { type: "application/pdf" }),
+      );
     window.open(previewUrl, "_blank", "noopener,noreferrer");
   };
   form.onsubmit = async (e) => {
@@ -262,10 +276,14 @@ function review(session) {
       modalBusy(true);
       controls.forEach((x) => (x.disabled = true));
       const header = await file.slice(0, 1024).text();
-      if (!header.includes("%PDF-")) throw new Error("This file does not have a PDF header.");
+      if (!header.includes("%PDF-"))
+        throw new Error("This file does not have a PDF header.");
       const count = Math.ceil(file.size / CHUNK);
       for (let part = draft.parts.length; part < count; part++) {
-        message("save-progress", "Uploading PDF · " + (part + 1) + " of " + count + " parts");
+        message(
+          "save-progress",
+          "Uploading PDF · " + (part + 1) + " of " + count + " parts",
+        );
         const response = await request("/api/pdf-part", {
           method: "POST",
           headers: { "Content-Type": "application/octet-stream" },
@@ -273,7 +291,10 @@ function review(session) {
         });
         draft.parts.push((await response.json()).hash);
       }
-      message("save-progress", "Saving the certificate to the shared register…");
+      message(
+        "save-progress",
+        "Saving the certificate to the shared register…",
+      );
       const result = await saveRecord({
         action: "attach",
         itemId: item?.id || draft.newId,
