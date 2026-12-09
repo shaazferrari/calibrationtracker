@@ -1,18 +1,10 @@
-export const CATEGORIES = [
-  "Digital Density Meters",
-  "Emcee 1152 Conductivity Meters",
-  "Emcee 1153 Conductivity Meters",
-  "Master Meters",
-  "Refueller AFGUARD Electronic Water Sensors",
-];
-export const AREAS = ["Old Fuel Farm", "New Fuel Farm", "Into Plane", "Seaplane"];
-export const SENSOR = CATEGORIES[4];
-export const usesAreas = (category) => CATEGORIES.slice(0, 3).includes(category);
+import { CATEGORIES, SENSOR, DEFAULT_CATEGORIES } from "./category-rules.mjs";
+export { CATEGORIES, SENSOR, AREAS } from "./category-rules.mjs";
 export const CHUNK = 2 * 1024 * 1024;
 export const MAX_FILE = 32 * 1024 * 1024;
 export const STATUS = {
   current: "Current",
-  soon: "Due within 30 days",
+  soon: "Due soon",
   overdue: "Overdue",
   unknown: "No due date",
 };
@@ -29,7 +21,9 @@ const display = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 export function today(date = new Date()) {
-  const p = Object.fromEntries(calendar.formatToParts(date).map((v) => [v.type, v.value]));
+  const p = Object.fromEntries(
+    calendar.formatToParts(date).map((v) => [v.type, v.value]),
+  );
   return [p.year, p.month, p.day].join("-");
 }
 export function validDate(s) {
@@ -39,16 +33,44 @@ export function validDate(s) {
 }
 export const showDate = (s) =>
   s && validDate(s) ? display.format(new Date(s + "T00:00:00Z")) : "—";
-export function status(due, now = today()) {
+export function status(due, now = today(), warningDays = 30) {
   if (!due) return "unknown";
   const days = Math.round((Date.parse(due) - Date.parse(now)) / 86400000);
-  return days < 0 ? "overdue" : days <= 30 ? "soon" : "current";
+  return days < 0 ? "overdue" : days <= warningDays ? "soon" : "current";
 }
-export const currentCert = (item) => item.certificates.find((c) => c.id === item.currentId);
-export function assignment(item) {
-  if (item.category === SENSOR)
-    return item.placement === "retention" ? "In retention" : "Installed on " + item.installedOn;
-  return usesAreas(item.category) ? item.areas.join(" · ") || "Area unassigned" : "—";
+export const currentCert = (item) =>
+  item.certificates.find((c) => c.id === item.currentId);
+export function assignment(
+  item,
+  rule = DEFAULT_CATEGORIES.find((r) => r.name === item.category),
+) {
+  const parts = [...(item.areas || [])];
+  if (item.placement === "retention") parts.push("In retention");
+  if (item.placement === "installed" && item.installedOn)
+    parts.push("Installed on " + item.installedOn);
+  return (
+    parts.join(" · ") ||
+    (rule?.areaMode !== "none" && rule?.areas?.length ? "Area unassigned" : "—")
+  );
+}
+export function suggestedDue(done, interval) {
+  if (!interval || !validDate(done)) return "";
+  const d = new Date(done + "T00:00:00Z");
+  if (interval.unit === "days") {
+    d.setUTCDate(d.getUTCDate() + interval.value);
+  } else {
+    // Move to the destination month before clamping the original day to its last day.
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(
+      d.getUTCMonth() + interval.value * (interval.unit === "years" ? 12 : 1),
+    );
+    const last = new Date(d);
+    last.setUTCMonth(last.getUTCMonth() + 1, 0);
+    d.setUTCDate(Math.min(day, last.getUTCDate()));
+  }
+  const result = d.toISOString().split("T")[0];
+  return validDate(result) ? result : "";
 }
 export function recommendCurrent(previous, next) {
   if (!previous) return true;
@@ -87,8 +109,14 @@ const dueWords =
   "(?:next[ -]+(?:calibration(?:[ -]+date)?|due(?:[ -]+date)?)|due(?:[ -]+(?:on|date))?|expiry(?:[ -]+date)?|expires|valid[ -]+until)";
 const labelWord = "(?:" + doneWords + "|" + dueWords + ")";
 const labelsBefore = new RegExp("\\b(" + labelWord + ")[\\s:()=.,-]*$", "i");
-const labelsAfter = new RegExp("^[\\s:()=.,-]*(" + labelWord + ")\\b[\\s)\\].-]*$", "i");
-const groupedSuffix = new RegExp("^[\\s.,-]*[([]\\s*(" + labelWord + ")\\s*[)\\]]", "i");
+const labelsAfter = new RegExp(
+  "^[\\s:()=.,-]*(" + labelWord + ")\\b[\\s)\\].-]*$",
+  "i",
+);
+const groupedSuffix = new RegExp(
+  "^[\\s.,-]*[([]\\s*(" + labelWord + ")\\s*[)\\]]",
+  "i",
+);
 const dueLabel = new RegExp("^" + dueWords + "$", "i");
 function dateChoices(token) {
   const clean = token.toLowerCase().replace(/(\d)(st|nd|rd|th)/g, "$1");
@@ -98,10 +126,14 @@ function dateChoices(token) {
       ? [clean.slice(0, 4), clean.slice(4, 6), clean.slice(6)]
       : [clean.slice(0, 2), clean.slice(2, 4), clean.slice(4)];
   }
-  const iso = (y, m, d) => [y, String(m).padStart(2, "0"), String(d).padStart(2, "0")].join("-");
+  const iso = (y, m, d) =>
+    [y, String(m).padStart(2, "0"), String(d).padStart(2, "0")].join("-");
   const m = p.findIndex((x) => /^[a-z]/.test(x));
   let choices;
-  if (m >= 0) choices = [iso(p[2], monthNames.indexOf(p[m].slice(0, 3)) + 1, p[m === 0 ? 1 : 0])];
+  if (m >= 0)
+    choices = [
+      iso(p[2], monthNames.indexOf(p[m].slice(0, 3)) + 1, p[m === 0 ? 1 : 0]),
+    ];
   else if (p[0].length === 4) choices = [iso(...p)];
   else choices = [iso(p[2], p[1], p[0]), iso(p[2], p[0], p[1])];
   return [...new Set(choices.filter(validDate))];
@@ -113,12 +145,16 @@ export function suggestFromFilename(filename) {
     .trim();
   const hits = [...stem.matchAll(tokenRx)];
   const hints = hits.map((hit, i) => {
-    let before = stem.slice(i ? hits[i - 1].index + hits[i - 1][0].length : 0, hit.index);
+    let before = stem.slice(
+      i ? hits[i - 1].index + hits[i - 1][0].length : 0,
+      hit.index,
+    );
     if (i) before = before.replace(groupedSuffix, " ");
     const after = stem.slice(hit.index + hit[0].length, hits[i + 1]?.index);
     const prefix = before.match(labelsBefore)?.[1];
     const suffix =
-      after.match(groupedSuffix)?.[1] || (i === hits.length - 1 && after.match(labelsAfter)?.[1]);
+      after.match(groupedSuffix)?.[1] ||
+      (i === hits.length - 1 && after.match(labelsAfter)?.[1]);
     const label =
       prefix && suffix && dueLabel.test(prefix) !== dueLabel.test(suffix)
         ? ""

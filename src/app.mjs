@@ -30,18 +30,22 @@ function showAuth(next = "login", notice = "", isError = false) {
   const first = next === "first";
   $("access-title").textContent = first ? "Choose your password" : "Sign in";
   $("access-intro").textContent = first
-    ? "Set a personal password of 15 to 128 characters to activate your access."
+    ? "Set a personal password of 10 to 128 characters to activate your access."
     : "Use your staff record card number and password.";
-  $("login-submit").querySelector("span").textContent = first ? "Save password" : "Sign in";
+  $("login-submit").querySelector("span").textContent = first
+    ? "Save password"
+    : "Sign in";
   $("rc-line").hidden = first;
   $("record-card").disabled = first;
   $("record-card").required = !first;
   $("pass-label").textContent = first ? "New password" : "Password";
   $("password").autocomplete = first ? "new-password" : "current-password";
-  $("password").minLength = first ? 15 : 1;
+  $("password").minLength = first ? 10 : 1;
   $("password").maxLength = 128;
   $("password").value = "";
   $("repeat-line").hidden = !first;
+  $("repeat-password").minLength = first ? 10 : 1;
+  $("repeat-password").maxLength = 128;
   $("repeat-password").disabled = !first;
   $("repeat-password").required = first;
   $("repeat-password").value = "";
@@ -79,7 +83,10 @@ $("login-form").onsubmit = async (e) => {
     const { account } =
       mode === "first"
         ? await access("/api/session", { action: "password", newPassword: pw })
-        : await access("/api/login", { recordCard: $("record-card").value, password: pw });
+        : await access("/api/login", {
+            recordCard: $("record-card").value,
+            password: pw,
+          });
     $("password").value = "";
     $("repeat-password").value = "";
     if (account.mustChange) showAuth("first");
@@ -105,7 +112,7 @@ $("change-pass").onclick = () => {
   dialog(
     "Change password",
     state.account?.recordCard || "",
-    ' <form id="password-form"><div class="form-grid"><label class="span-all">Current password<input type="password" id="old-password" autocomplete="current-password" required maxlength="128"></label><label>New password<input type="password" id="new-password" autocomplete="new-password" minlength="15" maxlength="128" required></label><label>Confirm new password<input type="password" id="again-password" autocomplete="new-password" required maxlength="128"></label></div><p class="note">Use 15 to 128 characters. Saving signs out your other sessions.</p><p id="password-msg" class="message" hidden role="status"></p><div class="form-actions"><button class="primary" id="save-password">Save password</button></div></form>',
+    ' <form id="password-form"><div class="form-grid"><label class="span-all">Current password<input type="password" id="old-password" autocomplete="current-password" required maxlength="128"></label><label>New password<input type="password" id="new-password" autocomplete="new-password" minlength="10" maxlength="128" required></label><label>Confirm new password<input type="password" id="again-password" autocomplete="new-password" minlength="10" required maxlength="128"></label></div><p class="note">Use 10 to 128 characters. Saving signs out your other sessions.</p><p id="password-msg" class="message" hidden role="status"></p><div class="form-actions"><button class="primary" id="save-password">Save password</button></div></form>',
   );
   $("password-form").onsubmit = async (e) => {
     e.preventDefault();
@@ -114,7 +121,8 @@ $("change-pass").onclick = () => {
     modalBusy(true);
     try {
       const pw = $("new-password").value;
-      if (pw !== $("again-password").value) throw new Error("The two passwords do not match.");
+      if (pw !== $("again-password").value)
+        throw new Error("The two passwords do not match.");
       await access("/api/session", {
         action: "password",
         oldPassword: $("old-password").value,
@@ -130,7 +138,9 @@ $("change-pass").onclick = () => {
     }
   };
 };
-document.addEventListener("access-lost", (e) => showAuth("login", e.detail, true));
+document.addEventListener("access-lost", (e) =>
+  showAuth("login", e.detail, true),
+);
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });

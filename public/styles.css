@@ -313,10 +313,7 @@ h3 {
 .filters {
   padding: 17px 22px 21px;
   display: grid;
-  grid-template-columns: minmax(200px, 1.5fr) minmax(160px, 1fr) minmax(140px, 0.85fr) minmax(
-      140px,
-      0.85fr
-    );
+  grid-template-columns: minmax(190px, 1.35fr) repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 label {
@@ -451,6 +448,7 @@ td strong {
   border-radius: 50%;
   background: currentColor;
 }
+.use-inUse,
 .t-current {
   color: #22624f;
   background: #e3f1e8;
@@ -565,7 +563,11 @@ td strong {
   border: 1px solid #6c9fb1;
   background:
     radial-gradient(circle, #16445d 0 57%, transparent 58%),
-    repeating-conic-gradient(from -4deg, #86b4c2 0deg 0.6deg, transparent 0.8deg 6deg);
+    repeating-conic-gradient(
+      from -4deg,
+      #86b4c2 0deg 0.6deg,
+      transparent 0.8deg 6deg
+    );
   position: relative;
   box-shadow:
     0 0 0 5px #143d55,
@@ -946,9 +948,7 @@ legend {
   .filters .search {
     grid-column: 1/-1;
   }
-  .filters .select-filter:last-child {
-    grid-column: 1/-1;
-  }
+
   .login-panel {
     display: flex;
     flex-direction: column-reverse;
@@ -1109,5 +1109,37 @@ legend {
   }
   .user-tools #signout {
     min-width: 30px;
+  }
+}
+
+.use-notInUse {
+  color: #664327;
+  background: #f7ebd9;
+}
+.use-unrecorded {
+  color: #465762;
+  background: #edf0f3;
+}
+.rule-list {
+  width: 100%;
+  font: inherit;
+  font-weight: 450;
+  border: 1px solid #cbd5cd;
+  border-radius: 7px;
+  padding: 8px 11px;
+  resize: vertical;
+}
+.rule-extra,
+#assignment-fields {
+  display: grid;
+  gap: 14px;
+}
+.rule-extra[hidden],
+#assignment-fields[hidden] {
+  display: none;
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .filters .search {
+    grid-column: 1/-1;
   }
 }

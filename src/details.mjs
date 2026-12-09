@@ -1,4 +1,12 @@
-import { currentCert, showDate, status, STATUS, SENSOR, usesAreas, assignment } from "./model.mjs";
+import {
+  currentCert,
+  showDate,
+  status,
+  STATUS,
+  today,
+  assignment,
+} from "./model.mjs";
+import { TYPES, useLabel, intervalLabel } from "./category-rules.mjs";
 import {
   $,
   esc,
@@ -23,8 +31,10 @@ import {
   checkDates,
 } from "./forms.mjs";
 import { openUpload } from "./upload.mjs";
-const badge = (c) =>
-  '<span class="badge t-' + status(c.due) + '">' + esc(STATUS[status(c.due)]) + "</span>";
+function badge(c, rule) {
+  const key = status(c.due, today(), rule?.warningDays);
+  return '<span class="badge t-' + key + '">' + esc(STATUS[key]) + "</span>";
+}
 const pair = (label, value) =>
   "<div><dt>" + esc(label) + "</dt><dd>" + esc(value || "—") + "</dd></div>";
 export function openItem(id) {
@@ -37,25 +47,32 @@ export function openItem(id) {
       Number(b.id === item.currentId) - Number(a.id === item.currentId) ||
       b.uploadedAt.localeCompare(a.uploadedAt),
   );
-  const placeLabel =
-    item.category === SENSOR ? "Sensor assignment" : usesAreas(item.category) ? "Areas of use" : "";
+  const rule = state.categories.find((r) => r.name === item.category);
   dialog(
     item.name,
     item.category,
     '<dl class="details-grid">' +
       pair("Serial or asset ID", item.serial) +
-      (placeLabel ? pair(placeLabel, assignment(item)) : "") +
+      pair("Use status", useLabel(item.useStatus)) +
+      (rule ? pair("Equipment type", TYPES[rule.kind]) : "") +
+      pair("Assignment", assignment(item, rule)) +
+      (rule
+        ? pair("Calibration interval", intervalLabel(rule.interval)) +
+          pair("Advance warning", rule.warningDays + " days")
+        : "") +
       pair("Calibration done", showDate(active.done)) +
       pair("Calibration due", showDate(active.due)) +
       "</dl>" +
-      badge(active) +
+      badge(active, rule) +
       (admin
         ? '<div class="doc-actions"><button class="action-link" id="edit-item">' +
           icon("pencil") +
           "Edit item details</button></div>"
         : "") +
       '<div class="section-line"><div class="split-head"><h3>Certificates</h3>' +
-      (admin ? '<button class="link-btn" id="add-to-item">Add certificate</button>' : "") +
+      (admin
+        ? '<button class="link-btn" id="add-to-item">Add certificate</button>'
+        : "") +
       "</div>" +
       order
         .map(
@@ -151,7 +168,8 @@ function editItem(item, cert) {
       }
     } catch (err) {
       message("edit-message", err.message, true);
-      if (err.status === 409) document.dispatchEvent(new Event("reload-register"));
+      if (err.status === 409)
+        document.dispatchEvent(new Event("reload-register"));
     } finally {
       btn.disabled = false;
       modalBusy(false);
@@ -179,7 +197,9 @@ async function viewPdf(item, c) {
     }
     const pdf = new Blob(parts, { type: "application/pdf" });
     if (pdf.size !== c.size)
-      throw new Error("The PDF could not be loaded in full. Try opening it again.");
+      throw new Error(
+        "The PDF could not be loaded in full. Try opening it again.",
+      );
     const href = pdfUrl(pdf);
     view.innerHTML =
       '<div class="doc-actions"><a class="action-link" target="_blank" rel="noopener noreferrer" href="' +

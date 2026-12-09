@@ -49,13 +49,17 @@ const iconSet = {
   ArrowLeft,
   ChevronRight,
 };
-export const icons = () => createIcons({ icons: iconSet, attrs: { "aria-hidden": "true" } });
+export const icons = () =>
+  createIcons({ icons: iconSet, attrs: { "aria-hidden": "true" } });
 export const icon = (name) => '<i data-lucide="' + name + '"></i>';
 export const $ = (id) => document.getElementById(id);
 export const esc = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
   );
 export const option = (value, label, selected = "") =>
   '<option value="' +
@@ -115,23 +119,38 @@ $("modal").addEventListener("close", () => {
   $("modal-body").replaceChildren();
   modalBusy(false);
 });
-export const state = { items: [], account: null, updatedAt: null };
+export const state = {
+  items: [],
+  categories: [],
+  account: null,
+  updatedAt: null,
+};
 export function applySaved(result) {
-  state.items = state.items.filter((i) => i.id !== result.item.id).concat(result.item);
+  state.items = state.items
+    .filter((i) => i.id !== result.item.id)
+    .concat(result.item);
   state.updatedAt = result.updatedAt;
   document.dispatchEvent(new Event("register-changed"));
 }
 export async function request(path, options = {}) {
-  const response = await fetch(path, { cache: "no-store", credentials: "same-origin", ...options });
+  const response = await fetch(path, {
+    cache: "no-store",
+    credentials: "same-origin",
+    ...options,
+  });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    const err = new Error(body.error || "The request could not be completed. Please try again.");
+    const err = new Error(
+      body.error || "The request could not be completed. Please try again.",
+    );
     err.status = response.status;
     if (
       response.status === 401 ||
       (response.status === 403 && (!options.method || options.method === "GET"))
     )
-      document.dispatchEvent(new CustomEvent("access-lost", { detail: err.message }));
+      document.dispatchEvent(
+        new CustomEvent("access-lost", { detail: err.message }),
+      );
     throw err;
   }
   return response;

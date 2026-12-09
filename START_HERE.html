@@ -170,6 +170,7 @@
         Set up a shared register on Netlify, give staff read-only access and upload your existing
         PDF certificates.
       </p>
+      <p class="note">For an existing tracker, open <a href="UPDATE.html">the version 1.1.0 update guide</a> for deployment and verification instructions.</p>
       <h2>1. Deploy the app</h2>
       <p>
         Extract the ZIP. The project folder contains <code>netlify.toml</code>,
@@ -242,7 +243,7 @@ npx netlify-cli deploy --prod</pre
           <tr>
             <td><code>TRACKER_OWNER_SETUP_PASSWORD</code></td>
             <td>
-              A unique temporary password of 15–128 characters. Generate it in your password manager
+              A unique temporary password of 10–128 characters. Generate it in your password manager
               and mark it as a secret in Netlify if the option is available.
             </td>
           </tr>
@@ -306,7 +307,7 @@ npx netlify-cli deploy --prod</pre
         </li>
         <li>
           Select <b>New item</b> or choose the existing instrument for a renewal. Confirm the
-          category, name and any serial or asset ID. Assign the area or refueller as applicable.
+          category, name and any serial or asset ID. Choose In use or Not in use. Assign the area or installation as applicable.
         </li>
         <li>
           Save the certificate. For an existing item, choose whether the new PDF becomes its current
@@ -351,11 +352,19 @@ npx netlify-cli deploy --prod</pre
       </table>
       <p>
         Open an item name to see its PDFs and calibration history. Filter by category, area,
-        refueller, retention or calibration status. Items due today or within 30 calendar days
-        appear as <b>Due within 30 days</b>. The date changes at midnight in the Maldives. The
+        installation, retention, use status or calibration status. Items within their category’s
+        warning period appear as <b>Due soon</b>. The default warning period is 30 days.
+        The date changes at midnight in the Maldives. The
         register refreshes when staff return to the tab, once a minute while visible, or when they
         select <b>Refresh</b>.
       </p>
+      <h2>5. Configure categories</h2>
+      <p>Choose <b>Equipment categories → Add category</b>. The wizard sets up the category name,
+      equipment type, areas of use, installation requirements, allowed IDs and retention.
+      You can also set a calibration interval and advance-warning period.</p>
+      <p>For a blank due date, the entry form offers a suggested date based on the interval.
+      Review it against the certificate before selecting <b>Use suggested due date</b>.
+      Choose <b>Edit rules</b> to adjust an existing category’s settings.</p>
       <h3>Account recovery</h3>
       <p>
         Staff can ask you for a new temporary password. To recover the administrator account, set a

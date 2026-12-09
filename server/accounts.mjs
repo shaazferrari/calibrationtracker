@@ -33,16 +33,23 @@ async function matchesPassword(value, verifier) {
     COST,
   );
   return (
-    timingSafeEqual(result, verifier ? Buffer.from(verifier.hash, "base64") : Buffer.alloc(32)) &&
-    !!verifier
+    timingSafeEqual(
+      result,
+      verifier ? Buffer.from(verifier.hash, "base64") : Buffer.alloc(32),
+    ) && !!verifier
   );
 }
-const safePassword = (v) => typeof v === "string" && v.length >= 15 && v.length <= 128;
+const safePassword = (v) =>
+  typeof v === "string" && v.length >= 10 && v.length <= 128;
 const userKey = (rc) => "users/" + rc;
 const read = (store, rc) =>
   store.getWithMetadata(userKey(rc), { type: "json", consistency: "strong" });
 const write = (store, rc, account, etag) =>
-  store.setJSON(userKey(rc), account, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+  store.setJSON(
+    userKey(rc),
+    account,
+    etag ? { onlyIfMatch: etag } : { onlyIfNew: true },
+  );
 const roleOf = (u) => (u.owner ? "calibration-admin" : "calibration-viewer");
 const publicAccount = (u) => ({
   recordCard: u.label,
@@ -51,16 +58,30 @@ const publicAccount = (u) => ({
   canManage: u.owner && !u.mustChange,
 });
 const cookie = (value, age) =>
-  cookieName + "=" + value + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + age;
+  cookieName +
+  "=" +
+  value +
+  "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" +
+  age;
 const emptyCookie = () => ({ "Set-Cookie": cookie("", 0) });
 function issue(u, rc, replace = false) {
   const raw = randomBytes(32).toString("base64url");
   const now = Date.now(),
-    expires = Math.min(now + sessionSeconds * 1000, u.mustChange ? u.tempUntil : Infinity);
-  const live = replace ? [] : u.sessions.filter((s) => s.expires > now).slice(-7);
+    expires = Math.min(
+      now + sessionSeconds * 1000,
+      u.mustChange ? u.tempUntil : Infinity,
+    );
+  const live = replace
+    ? []
+    : u.sessions.filter((s) => s.expires > now).slice(-7);
   live.push({ hash: digest(raw).toString("hex"), expires });
   u.sessions = live;
-  return { "Set-Cookie": cookie(rc + "." + raw, Math.max(0, Math.floor((expires - now) / 1000))) };
+  return {
+    "Set-Cookie": cookie(
+      rc + "." + raw,
+      Math.max(0, Math.floor((expires - now) / 1000)),
+    ),
+  };
 }
 function freshAccount(label, displayName, owner, verifier) {
   return {
@@ -86,13 +107,24 @@ async function bootstrap(store, rc, password, env) {
     !constantEqual(password, setting)
   )
     return;
-  const owner = (await store.get("settings/owner", { type: "json", consistency: "strong" }))?.rc;
+  const owner = (
+    await store.get("settings/owner", { type: "json", consistency: "strong" })
+  )?.rc;
   if (owner && owner !== rc) return;
   if (!owner) {
-    const claim = await store.setJSON("settings/owner", { rc }, { onlyIfNew: true });
+    const claim = await store.setJSON(
+      "settings/owner",
+      { rc },
+      { onlyIfNew: true },
+    );
     if (
       !claim.modified &&
-      (await store.get("settings/owner", { type: "json", consistency: "strong" }))?.rc !== rc
+      (
+        await store.get("settings/owner", {
+          type: "json",
+          consistency: "strong",
+        })
+      )?.rc !== rc
     )
       return;
   }
@@ -100,13 +132,19 @@ async function bootstrap(store, rc, password, env) {
   if (
     entry &&
     (!entry.data.owner ||
-      (entry.data.usedSetup && (await matchesPassword(setting, entry.data.usedSetup))))
+      (entry.data.usedSetup &&
+        (await matchesPassword(setting, entry.data.usedSetup))))
   )
     return;
   const verifier = await hashPassword(setting);
   const account =
     entry?.data ||
-    freshAccount(cardLabel(env.TRACKER_OWNER_RC), "Register administrator", true, verifier);
+    freshAccount(
+      cardLabel(env.TRACKER_OWNER_RC),
+      "Register administrator",
+      true,
+      verifier,
+    );
   Object.assign(account, {
     verifier,
     usedSetup: verifier,
@@ -123,20 +161,28 @@ async function bootstrap(store, rc, password, env) {
 async function signIn(store, data, env) {
   const rc = normalizeCard(data.recordCard),
     pw = data.password;
-  requireValue(typeof pw === "string" && pw.length > 0 && pw.length <= 128, accessError, 401);
+  requireValue(
+    typeof pw === "string" && pw.length > 0 && pw.length <= 128,
+    accessError,
+    401,
+  );
   await bootstrap(store, rc, pw, env);
   for (let n = 0; n < 5; n++) {
     const entry = rc && (await read(store, rc)),
       u = entry?.data;
     const now = Date.now(),
-      eligible = u?.enabled && u.lockUntil <= now && (!u.mustChange || u.tempUntil > now);
+      eligible =
+        u?.enabled &&
+        u.lockUntil <= now &&
+        (!u.mustChange || u.tempUntil > now);
     const matches = await matchesPassword(pw, eligible ? u.verifier : null);
     if (!eligible) throw new Problem(401, accessError);
     if (!matches) {
       const count = (u.lockUntil > 0 ? 0 : u.failed) + 1;
       u.failed = count;
       u.lockUntil = count >= 8 ? now + 15 * 60000 : 0;
-      if ((await write(store, rc, u, entry.etag)).modified) throw new Problem(401, accessError);
+      if ((await write(store, rc, u, entry.etag)).modified)
+        throw new Problem(401, accessError);
       continue;
     }
     u.failed = 0;
@@ -170,22 +216,30 @@ async function session(req, store) {
 }
 export async function authorizedUser(req, store) {
   const s = await session(req, store);
-  return s && !s.u.mustChange ? { recordCard: s.u.label, roles: [roleOf(s.u)] } : null;
+  return s && !s.u.mustChange
+    ? { recordCard: s.u.label, roles: [roleOf(s.u)] }
+    : null;
 }
 async function accountSession(req, store, data) {
   for (let n = 0; n < 5; n++) {
     const sess = await session(req, store);
-    if (req.method === "GET") return json({ account: sess ? publicAccount(sess.u) : null });
-    if (!sess && data.action === "logout") return json({ ok: true }, 200, emptyCookie());
+    if (req.method === "GET")
+      return json({ account: sess ? publicAccount(sess.u) : null });
+    if (!sess && data.action === "logout")
+      return json({ ok: true }, 200, emptyCookie());
     requireValue(sess, "Please sign in again.", 401);
     const { rc, u, hash, etag } = sess;
     if (data.action === "logout") {
       u.sessions = u.sessions.filter((s) => s.hash !== hash);
-      if ((await write(store, rc, u, etag)).modified) return json({ ok: true }, 200, emptyCookie());
+      if ((await write(store, rc, u, etag)).modified)
+        return json({ ok: true }, 200, emptyCookie());
       continue;
     }
     requireValue(data.action === "password", "Unknown account action.");
-    requireValue(safePassword(data.newPassword), "Choose a password of 15 to 128 characters.");
+    requireValue(
+      safePassword(data.newPassword),
+      "Choose a password of 10 to 128 characters.",
+    );
     if (!u.mustChange) {
       requireValue(
         typeof data.oldPassword === "string" &&
@@ -224,12 +278,18 @@ function viewStaff(u) {
 async function staff(req, store, data, env) {
   const sess = await session(req, store);
   requireValue(sess && !sess.u.mustChange, "Please sign in again.", 401);
-  requireValue(sess.u.owner, "Only the register administrator can manage staff access.", 403);
+  requireValue(
+    sess.u.owner,
+    "Only the register administrator can manage staff access.",
+    403,
+  );
   if (req.method === "GET") {
     const staff = [];
     for await (const page of store.list({ prefix: "users/", paginate: true })) {
       const users = await Promise.all(
-        page.blobs.map((b) => store.get(b.key, { type: "json", consistency: "strong" })),
+        page.blobs.map((b) =>
+          store.get(b.key, { type: "json", consistency: "strong" }),
+        ),
       );
       staff.push(...users.filter(Boolean).map(viewStaff));
     }
@@ -248,17 +308,36 @@ async function staff(req, store, data, env) {
   );
   const entry = await read(store, rc);
   if (data.action === "create") {
-    requireValue(!entry, "An account already exists for that record card number.", 409);
+    requireValue(
+      !entry,
+      "An account already exists for that record card number.",
+      409,
+    );
     const name = typeof data.name === "string" ? data.name.trim() : "";
-    requireValue(name.length <= 100 && !/[\u0000-\u001f]/.test(name), "Check the staff name.");
+    requireValue(
+      name.length <= 100 && !/[\u0000-\u001f]/.test(name),
+      "Check the staff name.",
+    );
     const password = randomBytes(18).toString("base64url");
-    const u = freshAccount(cardLabel(data.recordCard), name, false, await hashPassword(password));
+    const u = freshAccount(
+      cardLabel(data.recordCard),
+      name,
+      false,
+      await hashPassword(password),
+    );
     requireValue(
       (await write(store, rc, u, null)).modified,
       "This record card was just added. Refresh the staff list.",
       409,
     );
-    return json({ staff: viewStaff(u), temporaryPassword: password, expiresAt: u.tempUntil }, 201);
+    return json(
+      {
+        staff: viewStaff(u),
+        temporaryPassword: password,
+        expiresAt: u.tempUntil,
+      },
+      201,
+    );
   }
   const u = entry?.data;
   requireValue(u && !u.owner, "This staff account could not be changed.", 404);
@@ -267,7 +346,10 @@ async function staff(req, store, data, env) {
     "This account changed. Reopen Staff access and try again.",
     409,
   );
-  requireValue(["suspend", "reset", "reactivate"].includes(data.action), "Unknown access action.");
+  requireValue(
+    ["suspend", "reset", "reactivate"].includes(data.action),
+    "Unknown access action.",
+  );
   requireValue(
     data.action === "reactivate" ? !u.enabled : u.enabled,
     "Refresh the staff account status.",
@@ -301,7 +383,11 @@ async function staff(req, store, data, env) {
 export async function handleAccess(req, { store, env = {} }) {
   try {
     const path = new URL(req.url).pathname;
-    requireValue(["GET", "POST"].includes(req.method), "Method unavailable.", 405);
+    requireValue(
+      ["GET", "POST"].includes(req.method),
+      "Method unavailable.",
+      405,
+    );
     const data = req.method === "POST" ? await readJson(req) : {};
     if (path === "/api/login") {
       requireValue(req.method === "POST", "Sign in using the form.", 405);
