@@ -6,6 +6,54 @@ import {
   normalizedName,
 } from "../src/category-rules.mjs";
 import { Problem, requireValue } from "./http.mjs";
+import { PROGRESS, latestProgress, today, validDate } from "../src/model.mjs";
+
+export function recordProgress(item, value, user, now) {
+  requireValue(
+    value &&
+      typeof value.stage === "string" &&
+      (value.stage === "" || Object.hasOwn(PROGRESS, value.stage)),
+    "Choose a listed calibration stage.",
+  );
+  const { stage, sentOn = "", expectedReturn = "" } = value;
+  requireValue(
+    [sentOn, expectedReturn].every((d) => d === "" || validDate(d)) &&
+      (stage === "sent" || (!sentOn && !expectedReturn)),
+    "Enter valid dispatch and return dates for an item sent for calibration.",
+  );
+  requireValue(
+    !sentOn || sentOn <= today(new Date(now)),
+    "The date sent cannot be in the future.",
+  );
+  requireValue(
+    !sentOn || !expectedReturn || sentOn <= expectedReturn,
+    "Expected return cannot be before the date sent.",
+  );
+  const previous = latestProgress(item);
+  if (
+    previous.stage === stage &&
+    previous.sentOn === sentOn &&
+    previous.expectedReturn === expectedReturn
+  )
+    return;
+  item.progressHistory ??= [];
+  item.progressHistory.push({
+    stage,
+    sentOn,
+    expectedReturn,
+    updatedAt: now,
+    updatedBy: user.recordCard,
+  });
+}
+
+export function checkedUseStatus(value, previous) {
+  requireValue(
+    (value === "" && !previous) ||
+      (typeof value === "string" && Object.hasOwn(USE, value)),
+    "Choose In use or Not in use.",
+  );
+  return value;
+}
 
 export function field(value, limit, label, required = false) {
   requireValue(typeof value === "string", "Check the " + label + " field.");

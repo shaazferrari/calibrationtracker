@@ -202,7 +202,7 @@ function review(session) {
       "</button></div></form>",
   );
   const form = $("upload-form");
-  bindFields(fields);
+  const updateProgress = bindFields(fields);
   const tooLarge = file.size > MAX_FILE || file.size === 0;
   if (tooLarge) {
     message(
@@ -218,6 +218,7 @@ function review(session) {
   function updateCurrent() {
     if ($("as-current") && !manualCurrent)
       $("as-current").checked = recommendCurrent(previous, readDates());
+    updateProgress();
   }
   if ($("as-current"))
     $("as-current").onchange = () => {

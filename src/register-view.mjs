@@ -1,5 +1,8 @@
 import {
   STATUS,
+  PROGRESS,
+  latestProgress,
+  progressLabel,
   assignment,
   currentCert,
   showDate,
@@ -21,12 +24,14 @@ import { DEFAULT_CATEGORIES, USE, useLabel } from "./category-rules.mjs";
 import { openCategories } from "./category-setup.mjs";
 import { openUpload } from "./upload.mjs";
 import { openItem } from "./details.mjs";
+import { progressBadge, returnInfo, editProgress } from "./progress.mjs";
 
 const statKinds = [
   ["", "All items", "files"],
   ["overdue", "Overdue", "circle-alert"],
   ["soon", "Due soon", "clock-3"],
   ["unknown", "No due date", "calendar-x-2"],
+  ["sent", "Sent for calibration", "truck"],
 ];
 const filters = [
   "search",
@@ -34,6 +39,7 @@ const filters = [
   "assignment-filter",
   "status-filter",
   "use-filter",
+  "progress-filter",
 ];
 let epoch = 0,
   latestLoad = 0;
@@ -118,6 +124,8 @@ function matches(i, f, rule) {
     status(currentCert(i).due, f.day, rule?.warningDays) !== f.status
   )
     return false;
+  if (f.progress && (latestProgress(i).stage || "unrecorded") !== f.progress)
+    return false;
   if (f.use && (i.useStatus || "unrecorded") !== f.use) return false;
   if (
     f.assignment.startsWith("area:") &&
@@ -141,6 +149,7 @@ function matches(i, f, rule) {
       i.serial,
       i.category,
       i.installedOn,
+      progressLabel(latestProgress(i).stage),
       assignment(i, rule),
       ...i.certificates.map((c) => c.fileName),
     ]
@@ -162,22 +171,31 @@ function render() {
     assignment: $("assignment-filter").value,
     status: $("status-filter").value,
     use: $("use-filter").value,
+    progress: $("progress-filter").value,
     day,
   };
   listAssignments();
   f.assignment = $("assignment-filter").value;
-  const counts = { overdue: 0, soon: 0, current: 0, unknown: 0 };
-  for (const i of state.items)
+  const counts = { overdue: 0, soon: 0, current: 0, unknown: 0, sent: 0 };
+  for (const i of state.items) {
+    if (latestProgress(i).stage === "sent") counts.sent++;
     counts[
       status(currentCert(i).due, day, rules.get(i.category)?.warningDays)
     ]++;
+  }
+  const preset =
+    f.progress === "sent" && !f.status ? "sent" : !f.progress ? f.status : null;
   $("stats").innerHTML = statKinds
     .map(
       ([key, label, glyph]) =>
         '<button class="stat" type="button" data-stat="' +
         key +
         '" aria-pressed="' +
-        (key === f.status) +
+        (key === preset &&
+          !f.category &&
+          !f.assignment &&
+          !f.use &&
+          !f.search) +
         '"><span><span class="stat-label">' +
         label +
         '</span><span class="stat-number">' +
@@ -192,7 +210,10 @@ function render() {
   document.querySelectorAll("[data-stat]").forEach(
     (b) =>
       (b.onclick = () => {
-        $("status-filter").value = b.dataset.stat;
+        // Totals are register-wide. A card opens exactly the items in its count.
+        filters.forEach((id) => ($(id).value = ""));
+        const key = b.dataset.stat;
+        $(key === "sent" ? "progress-filter" : "status-filter").value = key;
         render();
       }),
   );
@@ -245,7 +266,7 @@ function render() {
     if ($("upload-first")) $("upload-first").onclick = () => openUpload();
   } else {
     $("record-content").innerHTML =
-      '<div class="table-scroll"><table><thead><tr><th>Calibration item</th><th>Use status</th><th>Assignment</th><th>Last done</th><th>Next due</th><th>Calibration status</th></tr></thead><tbody>' +
+      '<div class="table-scroll"><table><thead><tr><th>Calibration item</th><th>Use status</th><th>Calibration progress</th><th>Assignment</th><th>Last done</th><th>Next due</th><th>Due status</th></tr></thead><tbody>' +
       rows
         .map((i) => {
           const c = currentCert(i),
@@ -258,17 +279,32 @@ function render() {
             '</strong><span class="row-sub">' +
             esc(i.category) +
             (i.serial ? " · " + esc(i.serial) : "") +
-            '</span></button></td><td><span class="badge use-' +
+            '</span></button></td><td data-label="Use status"><span class="badge use-' +
             esc(i.useStatus || "unrecorded") +
             '">' +
             esc(useLabel(i.useStatus)) +
-            "</span></td><td>" +
+            '</span></td><td data-label="Calibration progress" class="progress-cell">' +
+            (state.account.canEdit
+              ? '<button class="progress-button" type="button" data-progress="' +
+                esc(i.id) +
+                '" aria-label="Update calibration progress for ' +
+                esc(i.name) +
+                (i.serial ? " · " + esc(i.serial) : "") +
+                " · " +
+                esc(progressLabel(latestProgress(i).stage)) +
+                '">' +
+                progressBadge(i) +
+                icon("pencil") +
+                "</button>"
+              : progressBadge(i)) +
+            returnInfo(latestProgress(i), day) +
+            '</td><td data-label="Assignment">' +
             esc(assignment(i, rules.get(i.category))) +
-            '</td><td class="nowrap">' +
+            '</td><td data-label="Last done" class="nowrap">' +
             showDate(c.done) +
-            '</td><td class="nowrap">' +
+            '</td><td data-label="Next due" class="nowrap">' +
             showDate(c.due) +
-            '</td><td><span class="badge t-' +
+            '</td><td data-label="Due status"><span class="badge t-' +
             key +
             '">' +
             STATUS[key] +
@@ -280,9 +316,22 @@ function render() {
     document
       .querySelectorAll("[data-item]")
       .forEach((b) => (b.onclick = () => openItem(b.dataset.item)));
+    document.querySelectorAll("[data-progress]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const item = state.items.find((i) => i.id === b.dataset.progress);
+          if (item) editProgress(item, () => openItem(item.id));
+        }),
+    );
   }
   icons();
 }
+$("progress-filter").innerHTML =
+  option("", "All progress stages") +
+  Object.entries(PROGRESS)
+    .map(([v, label]) => option(v, label))
+    .join("") +
+  option("unrecorded", "Not recorded");
 $("use-filter").innerHTML =
   option("", "All use statuses") +
   Object.entries(USE)
@@ -291,7 +340,7 @@ $("use-filter").innerHTML =
   option("unrecorded", "Not recorded");
 $("manage-categories").onclick = () => openCategories();
 $("status-filter").innerHTML =
-  option("", "All calibration statuses") +
+  option("", "All due statuses") +
   Object.entries(STATUS)
     .map(([v, label]) => option(v, label))
     .join("");
