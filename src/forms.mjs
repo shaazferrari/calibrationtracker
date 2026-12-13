@@ -1,6 +1,7 @@
 import { suggestedDue, showDate } from "./model.mjs";
 import { USE, installationLabels } from "./category-rules.mjs";
 import { $, esc, htmlOptions, option, state } from "./ui.mjs";
+import { progressFields, bindProgress, readProgress } from "./progress.mjs";
 
 export function fieldsMarkup(value) {
   return (
@@ -21,7 +22,9 @@ export function fieldsMarkup(value) {
     Object.entries(USE)
       .map(([key, label]) => option(key, label, value.useStatus))
       .join("") +
-    '</select></label><div class="span-all" id="assignment-fields"></div>'
+    "</select></label>" +
+    progressFields(value) +
+    '<div class="span-all" id="assignment-fields"></div>'
   );
 }
 export function dateMarkup(c) {
@@ -129,6 +132,7 @@ function readAssignment() {
   };
 }
 export function bindFields(value) {
+  const updateProgress = bindProgress($("as-current") || $("make-current"));
   const category = $("f-category"),
     drafts = new Map();
   let selected = category.value;
@@ -156,6 +160,7 @@ export function bindFields(value) {
     $(id).addEventListener("change", updateHint);
   }
   updateHint();
+  return updateProgress;
 }
 export function readFields() {
   return {
@@ -163,6 +168,7 @@ export function readFields() {
     name: $("f-name").value.trim(),
     serial: $("f-serial").value.trim(),
     useStatus: $("f-use").value,
+    ...($("f-progress").disabled ? {} : { progress: readProgress() }),
     ...readAssignment(),
   };
 }

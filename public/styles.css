@@ -230,7 +230,7 @@ h3 {
 .stats {
   margin: 27px 0 25px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
 .stat {
@@ -313,7 +313,7 @@ h3 {
 .filters {
   padding: 17px 22px 21px;
   display: grid;
-  grid-template-columns: minmax(190px, 1.35fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(190px, 1.28fr) 1fr 1fr 0.93fr 1.1fr 0.93fr;
   gap: 10px;
 }
 label {
@@ -324,6 +324,7 @@ label {
   font-weight: 650;
 }
 .filters label {
+  min-width: 0;
   display: block;
   position: relative;
 }
@@ -869,7 +870,7 @@ legend {
     width: calc(100% - 40px);
   }
   .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stats {
     gap: 8px;
@@ -927,7 +928,7 @@ legend {
     padding-top: 27px;
   }
   .stats {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 19px 0 15px;
   }
   .stat-number {
@@ -935,7 +936,7 @@ legend {
   }
   .filters {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 12px;
     gap: 7px;
   }
@@ -1138,8 +1139,253 @@ legend {
 #assignment-fields[hidden] {
   display: none;
 }
-@media (min-width: 651px) and (max-width: 900px) {
-  .filters .search {
+
+/* Calibration progress and certificate due dates are independent. */
+.stage-scheduled {
+  background: #e4effb;
+  color: #20517c;
+}
+.stage-sent,
+.t-sent {
+  background: #eae8fc;
+  color: #5540a4;
+}
+.stage-awaitingCertificate {
+  background: #fff0d0;
+  color: #805113;
+}
+.stage-calibrated {
+  background: #ddf2eb;
+  color: #185844;
+}
+.stage-unrecorded {
+  background: #edf0f3;
+  color: #465762;
+}
+.stat-icon {
+  flex-shrink: 0;
+}
+.stat {
+  gap: 8px;
+}
+.progress-button,
+.due-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.progress-button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 3px 0;
+  border-radius: 8px;
+  text-align: left;
+}
+.progress-button:hover .badge {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.progress-button .lucide {
+  width: 13px;
+  height: 13px;
+}
+.due-summary {
+  font-size: 13px;
+  font-weight: 600;
+}
+.progress-section {
+  border-radius: 10px;
+  background: #f4f8fa;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+}
+.progress-section .split-head {
+  margin: 0 0 9px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.return-date {
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.return-date.late {
+  color: var(--red);
+  font-weight: 650;
+}
+.progress-log {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.progress-log summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+}
+.progress-log ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 190px;
+  overflow: auto;
+}
+.progress-log li {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+#progress-hint {
+  margin: 0;
+}
+#progress-form .note {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.form-grid label,
+.form-grid label > input,
+.form-grid label > select {
+  min-width: 0;
+}
+.filters select {
+  text-overflow: ellipsis;
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stat {
+    padding: 15px 13px;
+  }
+}
+@media (max-width: 900px) {
+  .filters .search,
+  .filters label:has(#progress-filter) {
     grid-column: 1/-1;
+  }
+  .filters label:has(#progress-filter) {
+    grid-row: 4;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat[data-stat="sent"] {
+    grid-column: 1/-1;
+  }
+  .stat[data-stat="sent"] > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .stat[data-stat="sent"] .stat-number {
+    margin: 0;
+    font-size: 25px;
+  }
+}
+@media (max-width: 650px) {
+  .form-grid:has(> #progress-field) > label:has(#f-use),
+  #progress-field {
+    grid-column: 1/-1;
+  }
+  .progress-section {
+    padding: 12px;
+  }
+  .progress-section .split-head {
+    align-items: baseline;
+  }
+}
+@media (max-width: 480px) {
+  #dispatch-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1030px) {
+  .page-top {
+    flex-wrap: wrap;
+  }
+  .bar {
+    height: auto;
+    min-height: 72px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 10px;
+  }
+  .user-tools {
+    flex-wrap: wrap;
+  }
+  .table-scroll table,
+  .table-scroll tbody {
+    display: block;
+  }
+  .table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-scroll tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px 16px;
+    padding: 18px 22px;
+    border-top: 1px solid var(--line);
+  }
+  .table-scroll td {
+    display: block;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .table-scroll td:first-child {
+    grid-column: 1/-1;
+  }
+  .table-scroll td .item-link {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .table-scroll td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin: 0 0 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .progress-button {
+    padding: 0;
+  }
+  .return-date {
+    white-space: normal;
+  }
+}
+@media (max-width: 700px) {
+  .table-scroll tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 17px 14px;
+    gap: 12px 10px;
+  }
+  .table-scroll td.progress-cell {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .table-scroll td[data-label="Due status"] {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .table-scroll td[data-label="Assignment"] {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 440px) {
+  .form-grid:has(#f-progress) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-head h2 {
+    font-size: 20px;
+  }
+  .form-actions {
+    flex-wrap: wrap;
   }
 }

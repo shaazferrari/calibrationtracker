@@ -31,6 +31,7 @@ import {
   checkDates,
 } from "./forms.mjs";
 import { openUpload } from "./upload.mjs";
+import { progressSection, editProgress } from "./progress.mjs";
 function badge(c, rule) {
   const key = status(c.due, today(), rule?.warningDays);
   return '<span class="badge t-' + key + '">' + esc(STATUS[key]) + "</span>";
@@ -63,12 +64,15 @@ export function openItem(id) {
       pair("Calibration done", showDate(active.done)) +
       pair("Calibration due", showDate(active.due)) +
       "</dl>" +
+      '<div class="due-summary">Due status ' +
       badge(active, rule) +
+      "</div>" +
       (admin
         ? '<div class="doc-actions"><button class="action-link" id="edit-item">' +
           icon("pencil") +
           "Edit item details</button></div>"
         : "") +
+      progressSection(item) +
       '<div class="section-line"><div class="split-head"><h3>Certificates</h3>' +
       (admin
         ? '<button class="link-btn" id="add-to-item">Add certificate</button>'
@@ -111,6 +115,8 @@ export function openItem(id) {
   if (admin) {
     $("add-to-item").onclick = () => openUpload(item.id);
     $("edit-item").onclick = () => editItem(item, active);
+    $("update-progress").onclick = () =>
+      editProgress(item, () => openItem(item.id));
     document.querySelectorAll("[data-edit]").forEach(
       (b) =>
         (b.onclick = () =>
