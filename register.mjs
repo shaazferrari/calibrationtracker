@@ -4,8 +4,10 @@ import { DEFAULT_CATEGORIES, normalizedName } from "../src/category-rules.mjs";
 import {
   categoryFields,
   checkRuleChange,
+  checkedUseStatus,
   field,
   itemFields,
+  recordProgress,
 } from "./register-fields.mjs";
 
 const ROLES = { editor: "calibration-admin", viewer: "calibration-viewer" };
@@ -32,10 +34,13 @@ function dates(v) {
   );
   return { done: v.done, due: v.due };
 }
-function expose(item) {
+function expose(item, canEdit = true) {
   return {
     ...item,
     useStatus: item.useStatus || "",
+    progressHistory: (item.progressHistory ?? []).map(
+      ({ updatedBy, ...entry }) => (canEdit ? { ...entry, updatedBy } : entry),
+    ),
     certificates: item.certificates.map(({ parts, ...c }) => ({
       ...c,
       partCount: parts.length,
@@ -137,20 +142,21 @@ function validateUniqueTag(data, id, fields) {
 }
 async function change(store, input, user) {
   requireValue(
-    input && ["attach", "edit"].includes(input.action),
+    input && ["attach", "edit", "progress"].includes(input.action),
     "Choose a valid action.",
   );
+  const progressOnly = input.action === "progress";
   requireValue(
-    UUID.test(input.itemId) && UUID.test(input.certificateId),
+    UUID.test(input.itemId) && (progressOnly || UUID.test(input.certificateId)),
     "Invalid record reference.",
   );
   requireValue(
     Number.isSafeInteger(input.version) &&
       input.version >= 0 &&
-      typeof input.makeCurrent === "boolean",
+      (progressOnly || typeof input.makeCurrent === "boolean"),
     "Refresh the register before saving.",
   );
-  const calibration = dates(input.dates),
+  const calibration = progressOnly ? null : dates(input.dates),
     now = new Date().toISOString();
   let file = null;
   if (input.action === "attach") {
@@ -193,35 +199,51 @@ async function change(store, input, user) {
       "This item changed since you opened it. Refresh its details and review your changes.",
       409,
     );
-    const rule = data.categories.find((r) => r.name === input.fields?.category);
-    const fields = itemFields(input.fields, rule, item);
-    validateUniqueTag(data, input.itemId, fields);
-    if (file) {
-      requireValue(
-        !item?.certificates.some((c) => c.parts.join() === file.parts.join()),
-        "This PDF is already attached to this item.",
-        409,
-      );
-      if (!item) {
-        item = {
-          id: input.itemId,
-          version: 0,
-          certificates: [],
-          currentId: file.id,
-        };
-        data.items.push(item);
+    if (progressOnly) {
+      requireValue(item, "This item could not be found.", 404);
+      recordProgress(item, input.progress, user, now);
+      if (Object.hasOwn(input, "useStatus")) {
+        item.useStatus = checkedUseStatus(input.useStatus, item.useStatus);
       }
-      item.certificates.push(file);
     } else {
-      requireValue(
-        item && existing,
-        "This item or certificate could not be found.",
-        404,
+      const rule = data.categories.find(
+        (r) => r.name === input.fields?.category,
       );
-      Object.assign(existing, calibration);
+      const fields = itemFields(input.fields, rule, item);
+      validateUniqueTag(data, input.itemId, fields);
+      if (file) {
+        requireValue(
+          !item?.certificates.some((c) => c.parts.join() === file.parts.join()),
+          "This PDF is already attached to this item.",
+          409,
+        );
+        if (!item) {
+          item = {
+            id: input.itemId,
+            version: 0,
+            certificates: [],
+            currentId: file.id,
+          };
+          data.items.push(item);
+        }
+        item.certificates.push(file);
+      } else {
+        requireValue(
+          item && existing,
+          "This item or certificate could not be found.",
+          404,
+        );
+        Object.assign(existing, calibration);
+      }
+      Object.assign(item, fields);
+      if (input.makeCurrent) item.currentId = input.certificateId;
+      // Historical PDFs and older clients cannot change work in progress.
+      if (
+        item.currentId === input.certificateId &&
+        Object.hasOwn(input.fields, "progress")
+      )
+        recordProgress(item, input.fields.progress, user, now);
     }
-    Object.assign(item, fields);
-    if (input.makeCurrent) item.currentId = input.certificateId;
     item.version++;
     item.updatedAt = data.updatedAt = now;
     const saved = await commit(store, data, etag);
@@ -312,7 +334,7 @@ export async function handleRequest(request, { getUser, openStore }) {
       const { data } = await snapshot(store);
       return json({
         account: { recordCard: user.recordCard, canEdit, canManage: canEdit },
-        items: data.items.map(expose),
+        items: data.items.map((item) => expose(item, canEdit)),
         categories: data.categories,
         updatedAt: data.updatedAt,
       });

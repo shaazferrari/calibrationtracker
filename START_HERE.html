@@ -170,7 +170,7 @@
         Set up a shared register on Netlify, give staff read-only access and upload your existing
         PDF certificates.
       </p>
-      <p class="note">For an existing tracker, open <a href="UPDATE.html">the version 1.1.0 update guide</a> for deployment and verification instructions.</p>
+      <p class="note">For an existing tracker, open <a href="UPDATE.html">the version 1.2.0 update guide</a> for deployment and verification instructions.</p>
       <h2>1. Deploy the app</h2>
       <p>
         Extract the ZIP. The project folder contains <code>netlify.toml</code>,
@@ -312,7 +312,7 @@ npx netlify-cli deploy --prod</pre
         <li>
           Save the certificate. For an existing item, choose whether the new PDF becomes its current
           certificate. An older certificate can be filed in its history. Only the current
-          certificate determines the item’s status.
+          certificate determines the item’s due status. Choose the progress stage separately after checking the work and paperwork.
         </li>
       </ol>
       <table>
@@ -352,12 +352,16 @@ npx netlify-cli deploy --prod</pre
       </table>
       <p>
         Open an item name to see its PDFs and calibration history. Filter by category, area,
-        installation, retention, use status or calibration status. Items within their category’s
+        installation, retention, use status, calibration progress or due status. Items within their category’s
         warning period appear as <b>Due soon</b>. The default warning period is 30 days.
         The date changes at midnight in the Maldives. The
         register refreshes when staff return to the tab, once a minute while visible, or when they
         select <b>Refresh</b>.
       </p>
+      <h2>Track calibration progress</h2>
+      <p>Open an item and choose <b>Update progress</b>. Record <b>Scheduled</b>, <b>Sent for calibration</b>, <b>Awaiting certificate</b> or <b>Calibrated</b>.
+      The <b>Sent for calibration</b> card lists all dispatched items. Enter the date sent and expected return if known. Previous stages appear in <b>Progress history</b>.
+      Existing items start at <b>Not recorded</b>. Progress does not change due dates or assignments. Update use status separately if the item is withdrawn.</p>
       <h2>5. Configure categories</h2>
       <p>Choose <b>Equipment categories → Add category</b>. The wizard sets up the category name,
       equipment type, areas of use, installation requirements, allowed IDs and retention.

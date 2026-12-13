@@ -449,3 +449,188 @@ test("Simultaneous category changes and record writes preserve both results", as
   ]);
   assert.deepEqual(raced.map((r) => r.status).sort(), [200, 409]);
 });
+test("Progress changes are visible to viewers without changing assignment, due dates or PDF data", async () => {
+  const c = client(),
+    { action, data } = await c.setup({
+      category: SENSOR,
+      name: "AFGUARD",
+      placement: "installed",
+      installedOn: "RF-02",
+    });
+  const first = (await (await c.post(admin, action)).json()).item;
+  assert.deepEqual(first.progressHistory, []);
+  const sent = {
+    action: "progress",
+    itemId: first.id,
+    version: first.version,
+    progress: {
+      stage: "sent",
+      sentOn: "2025-02-03",
+      expectedReturn: "2025-03-04",
+      updatedBy: "unauthorised value",
+    },
+    dates: { done: "", due: "" },
+    makeCurrent: false,
+    fields: { placement: "retention" },
+  };
+  assert.equal((await c.post(viewer, sent)).status, 403);
+  assert.equal((await c.post(null, sent)).status, 401);
+  const response = await c.post(admin, sent);
+  assert.equal(response.status, 200);
+  const revised = (await response.json()).item;
+  assert.equal(revised.progressHistory[0].updatedBy, admin.recordCard);
+  assert.equal(revised.progressHistory[0].sentOn, "2025-02-03");
+  assert.equal(revised.progressHistory[0].expectedReturn, "2025-03-04");
+  assert.equal((await c.post(admin, sent)).status, 409);
+  const current = (await (await c.call(viewer)).json()).items[0];
+  assert.equal(current.progressHistory[0].stage, "sent");
+  assert.ok(!Object.hasOwn(current.progressHistory[0], "updatedBy"));
+  for (const key of [
+    "certificates",
+    "currentId",
+    "installedOn",
+    "placement",
+    "areas",
+    "useStatus",
+  ])
+    assert.deepEqual(current[key], first[key]);
+  const pdf = await c.call(
+    viewer,
+    "/api/pdf-part?" +
+      new URLSearchParams({
+        item: first.id,
+        certificate: first.currentId,
+        part: "0",
+      }),
+  );
+  assert.deepEqual(Buffer.from(await pdf.arrayBuffer()), data);
+  const returned = (
+    await (
+      await c.post(admin, {
+        ...sent,
+        version: current.version,
+        progress: { stage: "awaitingCertificate" },
+        useStatus: "notInUse",
+      })
+    ).json()
+  ).item;
+  assert.equal(returned.useStatus, "notInUse");
+  assert.deepEqual(
+    returned.progressHistory.map((r) => r.stage),
+    ["sent", "awaitingCertificate"],
+  );
+  assert.equal(returned.progressHistory.at(-1).expectedReturn, "");
+  assert.equal(returned.progressHistory[0].expectedReturn, "2025-03-04");
+});
+
+test("Invalid dispatch dates, stage values and use status leave the original register untouched", async () => {
+  const c = client(),
+    { action } = await c.setup({ progress: { stage: "scheduled" } });
+  const initial = (await (await c.post(admin, action)).json()).item;
+  const change = { action: "progress", version: 1, itemId: initial.id };
+  for (const progress of [
+    null,
+    { stage: "toString" },
+    { stage: "expired" },
+    { stage: ["sent"] },
+    { stage: "sent", sentOn: "2024-04-31" },
+    { stage: "sent", sentOn: "9999-12-31" },
+    { stage: "sent", sentOn: "2025-12-03", expectedReturn: "2025-12-02" },
+    { stage: "calibrated", sentOn: "2025-01-01" },
+    { stage: "sent", expectedReturn: "2025-09-34" },
+  ])
+    assert.equal((await c.post(admin, { ...change, progress })).status, 400);
+  for (const useStatus of [null, "", "other"])
+    assert.equal(
+      (
+        await c.post(admin, {
+          ...change,
+          progress: { stage: "calibrated" },
+          useStatus,
+        })
+      ).status,
+      400,
+    );
+  assert.deepEqual((await (await c.call(admin)).json()).items[0], initial);
+});
+
+test("Progress history survives old edits and archived uploads until an administrator confirms a new stage", async () => {
+  const c = client(),
+    { action } = await c.setup({
+      progress: { stage: "sent", sentOn: "2025-10-03" },
+    });
+  const first = (await (await c.post(admin, action)).json()).item;
+  const oldEdit = {
+    ...action,
+    action: "edit",
+    version: 1,
+    fields: { ...action.fields },
+  };
+  delete oldEdit.fields.progress;
+  const edited = (await (await c.post(admin, oldEdit)).json()).item;
+  assert.deepEqual(edited.progressHistory, first.progressHistory);
+  const { action: next } = await c.setup({ progress: { stage: "calibrated" } });
+  const archive = {
+    ...next,
+    version: 2,
+    itemId: first.id,
+    makeCurrent: false,
+    dates: { done: "2024-01-02", due: "2025-01-02" },
+  };
+  const old = (await (await c.post(admin, archive)).json()).item;
+  assert.equal(old.currentId, first.currentId);
+  assert.deepEqual(old.progressHistory, first.progressHistory);
+  const oldDates = (
+    await (
+      await c.post(admin, { ...archive, action: "edit", version: 3 })
+    ).json()
+  ).item;
+  assert.deepEqual(oldDates.progressHistory, first.progressHistory);
+  const { action: renew } = await c.setup({
+    progress: { stage: "calibrated" },
+  });
+  Object.assign(renew, {
+    itemId: first.id,
+    version: 4,
+    dates: { done: "2026-02-02", due: "2027-02-02" },
+  });
+  const saved = (await (await c.post(admin, renew)).json()).item;
+  assert.equal(saved.currentId, renew.certificateId);
+  assert.deepEqual(
+    saved.progressHistory.map((r) => r.stage),
+    ["sent", "calibrated"],
+  );
+  const replay = (await (await c.post(admin, renew)).json()).item;
+  assert.deepEqual(replay.progressHistory, saved.progressHistory);
+  const repeat = (
+    await (await c.post(admin, { ...renew, action: "edit", version: 5 })).json()
+  ).item;
+  assert.deepEqual(repeat.progressHistory, saved.progressHistory);
+});
+
+test("A progress update works on a legacy item without use status or a new certificate", async () => {
+  const c = client(),
+    { action } = await c.setup();
+  const first = (await (await c.post(admin, action)).json()).item;
+  const store = c.openStore(),
+    raw = await store.get("register-v1", { type: "json" });
+  delete raw.items[0].useStatus;
+  delete raw.items[0].progressHistory;
+  delete raw.categories;
+  await store.setJSON("register-v1", raw);
+  const unseen = (await (await c.call(viewer)).json()).items[0];
+  assert.deepEqual(unseen.progressHistory, []);
+  assert.deepEqual(await store.get("register-v1", { type: "json" }), raw);
+  const update = {
+    action: "progress",
+    itemId: first.id,
+    version: 1,
+    progress: { stage: "sent" },
+    useStatus: "",
+  };
+  const updated = (await (await c.post(admin, update)).json()).item;
+  assert.equal(updated.progressHistory.at(-1).stage, "sent");
+  assert.equal(updated.useStatus, "");
+  assert.deepEqual(updated.certificates, first.certificates);
+  assert.deepEqual(updated.areas, first.areas);
+});

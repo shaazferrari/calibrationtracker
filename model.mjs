@@ -8,6 +8,17 @@ export const STATUS = {
   overdue: "Overdue",
   unknown: "No due date",
 };
+// This is the administrator's last recorded work stage. Only the current
+// certificate's due date drives the separate due-status calculations.
+export const PROGRESS = {
+  scheduled: "Scheduled",
+  sent: "Sent for calibration",
+  awaitingCertificate: "Awaiting certificate",
+  calibrated: "Calibrated",
+};
+export const progressLabel = (key) => PROGRESS[key] ?? "Not recorded";
+export const latestProgress = (item) =>
+  item.progressHistory?.at(-1) ?? { stage: "", sentOn: "", expectedReturn: "" };
 const calendar = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Indian/Maldives",
   year: "numeric",
